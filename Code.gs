@@ -138,8 +138,12 @@ function analyzeWithGemini(url, title, description) {
     const parsed = GigaGemini.callJson({
       apiKey: apiKey,
       prompt: prompt,
-      model: 'gemini-2.0-flash',
-      generationConfig: { temperature: 0.1, maxOutputTokens: 256, responseMimeType: 'application/json' },
+      // 特定の版を書かないこと。gemini-2.0-flash は 2026-06-01 に提供が終わり、
+      // 失敗しても下の fallback に落ちるので、だれも気づかないまま「その他・全学年」になっていました。
+      // gemini-flash-latest は「その時点の最新の Flash」を指す公式の別名です。
+      model: 'gemini-flash-latest',
+      // いまの Flash は考える分もこの上限に数えるので、256 では答えが途中で切れます
+      generationConfig: { temperature: 0.1, maxOutputTokens: 4096, responseMimeType: 'application/json' },
     });
 
     // 各フィールドのバリデーション
