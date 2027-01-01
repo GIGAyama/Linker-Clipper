@@ -268,7 +268,9 @@ const App = () => {
     try {
       const results = await runGAS('fetchUrlInfo', urls);
       setDraftSites(results);
-      showToast('取得完了！', 'success');
+      // AI が分類できなかったときは、わけを一覧の上に出す（下の aiFailed）
+      if (results.some(r => r.aiNote)) showToast('教科と学年は、手で選んでください', 'error');
+      else showToast('取得完了！', 'success');
     } catch (e) {
       showToast('取得に失敗しました', 'error');
     }
@@ -283,13 +285,17 @@ const App = () => {
       const results = await runGAS('fetchUrlInfo', [editData.url]);
       if (results && results.length > 0) {
         const newData = results[0];
+        // 概要は AI が書く。作れなかったときに入れかえると、先生が書いた概要まで消える
+        const keepMemo = Boolean(newData.aiNote) || !newData.memo;
         setEditData(prev => ({
           ...prev,
           title: newData.title,
           imageUrl: newData.imageUrl,
-          memo: newData.memo
+          memo: keepMemo ? prev.memo : newData.memo,
+          aiNote: newData.aiNote
         }));
-        showToast('最新情報に更新しました！', 'success');
+        if (newData.aiNote) showToast('概要は、前のままです', 'error');
+        else showToast('最新情報に更新しました！', 'success');
       } else {
         showToast('情報の取得に失敗しました', 'error');
       }
@@ -298,6 +304,8 @@ const App = () => {
     }
     setIsAnalyzing(false);
   };
+
+  const aiFailed = (editData ? [editData] : draftSites).filter(s => s.aiNote);
 
   const handleSave = async (dataToSave) => {
     showToast('保存中...', 'loading');
@@ -418,6 +426,17 @@ const App = () => {
                 </div>
               ) : (
                 <div className="space-y-6">
+                  {aiFailed.length > 0 && (
+                    <div role="status" className="bg-amber-50 border border-amber-200 p-4 rounded-2xl flex gap-3 text-amber-900">
+                      <span className="ms ms-warning text-xl shrink-0" aria-hidden="true"></span>
+                      <p className="text-sm leading-relaxed font-medium">
+                        {editData
+                          ? 'サイト名と画像は新しくしました。概要は、AIが作れなかったので前のままです。'
+                          : `${draftSites.length}件のうち${aiFailed.length}件は、AIが教科と学年を選べませんでした。「その他・全学年」になっているので、下で選んでから登録してください。`}<br/>
+                        わけ：{aiFailed[0].aiNote}
+                      </p>
+                    </div>
+                  )}
                   {(editData ? [editData] : draftSites).map((site, index) => (
                     <div key={index} className="bg-white p-5 rounded-2xl space-y-5 border border-slate-200 shadow-sm relative">
                       

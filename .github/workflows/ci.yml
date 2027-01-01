@@ -61,6 +61,17 @@ jobs:
       - name: 生成物が原本と一致しているか
         run: npm run verify
 
+  # サーバー側（Code.gs）の動き。AI が止まったときに、だまって「その他・全学年」に
+  # しないことを見る。代役で動かすので、npm ci は要らない
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm test
+
   drift:
     runs-on: ubuntu-latest
     steps:
