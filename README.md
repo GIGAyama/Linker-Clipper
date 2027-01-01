@@ -4,7 +4,7 @@
 
 - **リンク集本体**（Google Apps Script）… ためたサイトを一覧で見せる。先生が開く画面
 - **収集用の Chrome 拡張機能**… ブラウザで見ているページを「あとで登録」にためて、まとめて送る
-- **Pages 側**（linker-clipper.giga-school.com）… 利用規約・プライバシーポリシーの掲示
+- **Pages 側**（linker-clipper.giga-school.com）… 案内のページと、利用規約・プライバシーポリシーの掲示
 
 ## この構成のだいじな点
 
@@ -117,7 +117,7 @@ Google ドライブで新しいスプレッドシートを作ります。名前�
   児童名や校内の内部情報を書かない**ようにしてください。
 - `index.html` は **Apps Script のテンプレート**です（`google.script.run` を使います）。
   GitHub Pages 側（linker-clipper.giga-school.com）が配信しているのは
-  規約とプライバシーポリシーで、リンク集本体は各学校のデプロイにあります。
+  案内のページ（`about.html`）と規約とプライバシーポリシーで、リンク集本体は各学校のデプロイにあります。
 
 ## ライセンス
 

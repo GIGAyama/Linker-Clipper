@@ -2,6 +2,10 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
+  <!-- 公開アドレス（linker-clipper.giga-school.com）の一番上を開いた人を、案内のページ（about.html）へ送る。
+       このファイルは GAS の型紙なので、GitHub Pages からそのまま開いても、使える画面にならない。
+       GAS の上では、下の囲みの中は出力されない（tests/public-page.test.mjs が見ている）。 -->
+  <? if (false) { ?><script>location.replace('about.html');</script><? } ?>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>学習サイトリンク集</title>
   <meta name="description" content="右クリックで学習サイトをストックし、集めたリンクをまとめて開ける学習サイトリンク集。">
