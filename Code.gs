@@ -99,10 +99,22 @@ function deleteSite(id) {
   return getSites();
 }
 
+// AI が分類できなかったわけを、先生に見せる文にする。
+// 正本 Gemini.gs のエラーは「AI_ERROR: …」の形で来る。頭の印は外し、
+// このアプリには設定画面が無いので、キーの置き場所を言いかえる。
+function aiFailureReason_(e) {
+  return String((e && e.message) || e)
+    .replace(/^[A-Z_]+:\s*/, '')
+    .replace('設定画面でキーを', 'スクリプト プロパティの GEMINI_API_KEY を');
+}
+
 // --- Gemini APIによるサイト自動分析 ---
+// 返すものの aiNote は、AI に聞いたのに分類できなかったわけ。分類できたとき・AI を使わないときは空。
+// ⚠️ 失敗を console.log だけで済ませないこと。「その他・全学年」は AI の答えにも見えるので、
+//    だまっていると、AI が止まったまま半年たっても、だれも気づかない（2026年に実際にそうなった）。
 function analyzeWithGemini(url, title, description) {
   // フォールバック値（API失敗時やキー未設定時に返す安全なデフォルト）
-  const fallback = { subject: 'その他', grade: '全学年', memo: description || '' };
+  const fallback = { subject: 'その他', grade: '全学年', memo: description || '', aiNote: '' };
 
   try {
     const apiKey = PropertiesService.getScriptProperties().getProperty('GEMINI_API_KEY');
@@ -142,8 +154,10 @@ function analyzeWithGemini(url, title, description) {
       // 失敗しても下の fallback に落ちるので、だれも気づかないまま「その他・全学年」になっていました。
       // gemini-flash-latest は「その時点の最新の Flash」を指す公式の別名です。
       model: 'gemini-flash-latest',
-      // いまの Flash は考える分もこの上限に数えるので、256 では答えが途中で切れます
-      generationConfig: { temperature: 0.1, maxOutputTokens: 4096, responseMimeType: 'application/json' },
+      // いまの Flash は考える分もこの上限に数えるので、256 では答えが途中で切れます。
+      // temperature は渡しません。いまは無視され、これから出る版ではエラーになると Google が書いています
+      // （https://ai.google.dev/gemini-api/docs/whats-new-gemini-3.6）
+      generationConfig: { maxOutputTokens: 4096, responseMimeType: 'application/json' },
     });
 
     // 各フィールドのバリデーション
@@ -158,11 +172,11 @@ function analyzeWithGemini(url, title, description) {
       : '全学年';
     const memo = parsed.memo ? String(parsed.memo).substring(0, 100) : (description || '');
 
-    return { subject, grade, memo };
+    return { subject, grade, memo, aiNote: '' };
 
   } catch (e) {
     console.log('Gemini分析で例外:', e);
-    return fallback;
+    return { ...fallback, aiNote: aiFailureReason_(e) };
   }
 }
 
@@ -237,7 +251,8 @@ function fetchUrlInfo(urls) {
       cbTeacher: '〇',
       pcStaff: '〇',
       memo: aiResult.memo,
-      author: '情報部'
+      author: '情報部',
+      aiNote: aiResult.aiNote // 画面に出すためのもの。シートには入らない（列が無い）
     };
   });
 }
@@ -319,8 +334,12 @@ function doPost(e) {
     const parsedSitesData = fetchUrlInfo(urls);
     saveSites(parsedSitesData);
 
+    // 拡張から送ったときは、確かめる画面をはさまずに登録される。分類できなかったものは、ここで言う
+    const failed = parsedSitesData.filter(site => site.aiNote);
+    const notice = failed.length === 0 ? ''
+      : `ただし${failed.length}件は、AIが教科と学年を選べず「その他・全学年」です。リンク集の画面で直してください。（${failed[0].aiNote}）`;
     return jsonOut_({
-      status: 'success', message: `${parsedSitesData.length}件のサイトを登録しました！`
+      status: 'success', message: `${parsedSitesData.length}件のサイトを登録しました！${notice}`
     });
 
   } catch (error) {

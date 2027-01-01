@@ -187,10 +187,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  let statusTimer = null;
   function showStatus(msg, type) {
     statusMsg.textContent = msg;
     statusMsg.className = `status-msg visible ${type}`;
-    setTimeout(() => { statusMsg.className = 'status-msg'; }, 4000);
+    clearTimeout(statusTimer); // 前の知らせのタイマーが、いまの知らせを消さないように
+    // 長い知らせは、読み終わるまで出しておく
+    statusTimer = setTimeout(() => { statusMsg.className = 'status-msg'; }, Math.max(4000, msg.length * 200));
   }
 
   // HTMLエスケープ（XSS防止）

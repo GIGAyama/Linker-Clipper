@@ -9,6 +9,7 @@
     "build:fonts": "node tools/fonts/build-fonts.mjs",
     "check": "npm run build && npm run verify",
     "verify": "node tools/build-app-links.mjs --check && node tools/vendor/verify-generated.mjs && node tools/check-generated.mjs",
+    "test": "node --test tests/*.test.mjs",
     "build:app-links": "node tools/build-app-links.mjs"
   },
   "devDependencies": {
